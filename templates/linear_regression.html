@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+
+{% block title %}Regresión Lineal Múltiple{% endblock %}
+
+{% block header %}Regresión Lineal Múltiple{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+
+    <!-- Columna Izquierda: Explicación y Selección -->
+    <div>
+        <div class="mb-8">
+            <h2 class="text-xl font-semibold text-gray-800 mb-3">¿Qué es?</h2>
+            <p class="text-gray-600">
+                La Regresión Lineal Múltiple es un modelo estadístico que intenta modelar la relación entre una variable dependiente (Y) y una o más variables independientes (X) ajustando una ecuación lineal a los datos.
+            </p>
+            <p class="text-gray-600 mt-2">
+                <strong>Requerimiento (del PDF):</strong> Las variables dependientes e independientes deben ser numéricas.
+            </p>
+        </div>
+
+        {% if columns %}
+        <!-- RF-04: Selección de Variables -->
+        <div>
+            <h2 class="text-xl font-semibold text-gray-800 mb-4">Configuración del Modelo</h2>
+            <form action="{{ url_for('run_linear_regression') }}" method="POST">
+                <!-- Variables Independientes (X) -->
+                <div class="mb-6">
+                    <label for="features" class="block text-sm font-medium text-gray-700 mb-2">
+                        Variables Independientes (X) <span class="text-gray-500">(sólo numéricas)</span>
+                    </label>
+                    <select name="features" id="features" multiple required class="block w-full h-40 rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+                        {% for col in columns.numeric %}
+                        <option value="{{ col }}">{{ col }}</option>
+                        {% endfor %}
+                    </select>
+                    <p class="text-xs text-gray-500 mt-1">Puedes seleccionar varias (Ctrl+Click o Cmd+Click).</p>
+                </div>
+
+                <!-- Variable Dependiente (Y) -->
+                <div class="mb-6">
+                    <label for="target" class="block text-sm font-medium text-gray-700 mb-2">
+                        Variable Dependiente (Y) <span class="text-gray-500">(sólo numéricas)</span>
+                    </label>
+                    <select name="target" id="target" required class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+                        <option value="" disabled selected>Seleccione una...</option>
+                        {% for col in columns.numeric %}
+                        <option value="{{ col }}">{{ col }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 px-5 rounded-md font-medium">
+                    Ejecutar Modelo
+                </button>
+            </form>
+        </div>
+        {% else %}
+        <p class="text-gray-600">
+            Por favor, <a href="{{ url_for('index') }}" class="text-indigo-600 hover:underline">cargue un archivo de datos</a> primero.
+        </p>
+        {% endif %}
+    </div>
+
+    <!-- Columna Derecha: Resultados -->
+    <div>
+        <h2 class="text-xl font-semibold text-gray-800 mb-4">Resultados del Modelo</h2>
+        {% if results %}
+        <!-- RF-07: Mostrar Resultados -->
+        <div class="bg-gray-50 p-6 rounded-lg border border-gray-200">
+            <dl class="divide-y divide-gray-200">
+                <div class="py-3 flex justify-between text-sm">
+                    <dt class="font-medium text-gray-600">R² (R-cuadrado)</dt>
+                    <dd class="text-gray-900 font-semibold">{{ "%.4f"|format(results.r2) }}</dd>
+                </div>
+                <div class="py-3 flex justify-between text-sm">
+                    <dt class="font-medium text-gray-600">RMSE (Error)</dt>
+                    <dd class="text-gray-900 font-semibold">{{ "%.4f"|format(results.rmse) }}</dd>
+                </div>
+                <div class="py-3 flex justify-between text-sm">
+                    <dt class="font-medium text-gray-600">Intercepto (b0)</dt>
+                    <dd class="text-gray-900 font-semibold">{{ "%.4f"|format(results.intercept) }}</dd>
+                </div>
+
+                <div class="pt-3">
+                    <dt class="font-medium text-gray-600 text-sm mb-2">Coeficientes (Pendientes)</dt>
+                    <dd class="text-gray-900">
+                        <ul class="divide-y divide-gray-200 border border-gray-200 rounded-md">
+                            {% for feature, coef in results.coefficients.items() %}
+                            <li class="px-3 py-2 flex justify-between text-sm">
+                                <span class="font-medium text-gray-700">{{ feature }}</span>
+                                <span class="text-gray-800">{{ "%.4f"|format(coef) }}</span>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </dd>
+                </div>
+            </dl>
+        </div>
+        {% else %}
+        <p class="text-gray-600 text-center py-8 bg-gray-50 rounded-lg">
+            Aún no se ha ejecutado ningún modelo. Configure y ejecute el modelo a la izquierda.
+        </p>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block title %}Inicio - Cargar Datos{% endblock %}
+
+{% block header %}Carga y Vista Previa de Datos{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 gap-8">
+    <!-- RF-01: Carga de Archivo -->
+    <div>
+        <h2 class="text-xl font-semibold text-gray-800 mb-4">Paso 1: Cargar Archivo (CSV o XLSX)</h2>
+        <form action="{{ url_for('upload_file') }}" method="POST" enctype="multipart/form-data" class="bg-gray-50 p-6 rounded-lg border border-gray-200">
+            <div class="flex items-center space-x-4">
+                <input type="file" name="file" accept=".csv, .xlsx" class="block w-full text-sm text-gray-500
+                    file:mr-4 file:py-2 file:px-4
+                    file:rounded-md file:border-0
+                    file:text-sm file:font-semibold
+                    file:bg-indigo-50 file:text-indigo-700
+                    hover:file:bg-indigo-100
+                "/>
+                <button type="submit" class="flex-shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white py-2 px-5 rounded-md text-sm font-medium">
+                    Cargar
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- RF-03: Vista Previa del Archivo -->
+    {% if table_html %}
+    <div>
+        <h2 class="text-xl font-semibold text-gray-800 mb-4">Paso 2: Vista Previa (Primeras 100 filas)</h2>
+        <p class="text-sm text-gray-600 mb-4">
+            Datos cargados y listos. Ahora, seleccione un algoritmo del menú de navegación superior para continuar con el análisis.
+        </p>
+        <div class="preview-table-container rounded-lg border border-gray-300">
+            {{ table_html|safe }}
+        </div>
+    </div>
+    {% else %}
+    <div>
+        <p class="text-gray-600 text-center py-8">
+            Aún no se han cargado datos. Por favor, suba un archivo para comenzar.
+        </p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

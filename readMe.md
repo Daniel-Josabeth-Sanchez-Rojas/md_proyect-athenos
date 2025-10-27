@@ -5,7 +5,7 @@
 - Herrera Espinoza Andrea Guadalupe
 
 ## Descripción
-Athenos es una plataforma web diseñada para facilitar el entendimiento y aprendizaje de algoritmos de inteligencia artificial, ya sea una regresion lineal o un agrupamiento k-means. La plataforma ofrece una interfaz interactiva donde los usuarios pueden visualizar y manipular datos, observar cómo los algoritmos procesan la información y entender los resultados obtenidos. Athenos está orientada a estudiantes, educadores y profesionales que buscan profundizar sus conocimientos en inteligencia artificial de manera práctica y accesible.
+Athenos es una plataforma web diseñada para facilitar el entendimiento y aprendizaje de algoritmos de inteligencia artificial, ya sea una regresion lineal o un agrupamiento k-means, etc... La plataforma ofrece una interfaz interactiva donde los usuarios pueden visualizar y manipular datos, observar cómo los algoritmos procesan la información y entender los resultados obtenidos. Athenos está orientada a estudiantes, educadores y profesionales que buscan profundizar sus conocimientos en inteligencia artificial de manera práctica y accesible.
 
 ## Tecnologías Utilizadas
 - **Frontend**: React.js, HTML5, Tailwind CSS
