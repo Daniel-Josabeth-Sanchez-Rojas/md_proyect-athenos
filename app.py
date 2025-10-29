@@ -11,6 +11,13 @@ from sklearn.linear_model import LinearRegression, LogisticRegression
 from sklearn.cluster import KMeans
 from sklearn.metrics import mean_squared_error, r2_score, accuracy_score, precision_score, recall_score, f1_score, confusion_matrix
 
+# --- Necesarios para graficar ---
+import matplotlib
+matplotlib.use('Agg')  # Para que funcione en servidor web
+import matplotlib.pyplot as plt
+import io, uuid
+import base64
+
 # --- Configuración de la App ---
 app = Flask(__name__)
 # Debes cambiar esto por una clave secreta real
@@ -114,7 +121,7 @@ def reset_session():
     flash('Sesión reiniciada. Puede cargar un nuevo archivo.', 'info')
     return redirect(url_for('index'))
 
-# --- Rutas de Algoritmos (Páginas) ---
+# --- Rutas de Algoritmos (Páginas) Dany---
 
 def get_session_data():
     """Función de ayuda para obtener datos de sesión."""
@@ -134,6 +141,82 @@ def get_session_data():
     except Exception as e:
         flash(f"Error al leer datos de sesión: {e}", "error")
         return None, None
+
+#-- Convertidor graficas Valdo
+
+def generate_plots(y_test, predictions, model_type, plot_dir='static/plots'):
+    """Genera gráficas y las guarda como archivos temporales"""
+    try:
+        cleanup_old_plots(plot_dir)
+        # Crear directorio si no existe
+        os.makedirs(plot_dir, exist_ok=True)
+        
+        # Generar nombre único para el archivo
+        plot_id = str(uuid.uuid4())[:8]
+        filename = f"{plot_id}_{model_type}.png"
+        filepath = os.path.join(plot_dir, filename)
+        
+        plt.figure(figsize=(12, 5))
+        
+        if model_type == 'regression':
+            plt.subplot(1, 2, 1)
+            plt.scatter(range(len(y_test)), y_test, color='blue', alpha=0.6, label='Valores Reales')
+            plt.title('Valores Reales')
+            plt.xlabel('Índice de Muestra')
+            plt.ylabel('Valor')
+            plt.legend()
+            
+            plt.subplot(1, 2, 2)
+            plt.scatter(range(len(predictions)), predictions, color='red', alpha=0.6, label='Predicciones')
+            plt.title('Predicciones KNN')
+            plt.xlabel('Índice de Muestra')
+            plt.ylabel('Valor')
+            plt.legend()
+            
+        else:  # classification
+            plt.subplot(1, 2, 1)
+            unique_real = list(set(y_test))
+            real_counts = [list(y_test).count(val) for val in unique_real]
+            plt.bar([str(x) for x in unique_real], real_counts, color='blue', alpha=0.6, label='Reales')
+            plt.title('Distribución de Clases Reales')
+            plt.xlabel('Clase')
+            plt.ylabel('Frecuencia')
+            plt.legend()
+            
+            plt.subplot(1, 2, 2)
+            unique_pred = list(set(predictions))
+            pred_counts = [list(predictions).count(val) for val in unique_pred]
+            plt.bar([str(x) for x in unique_pred], pred_counts, color='red', alpha=0.6, label='Predicciones')
+            plt.title('Distribución de Clases Predichas')
+            plt.xlabel('Clase')
+            plt.ylabel('Frecuencia')
+            plt.legend()
+        
+        plt.tight_layout()
+        
+        plt.savefig(filepath, format='png', dpi=100, bbox_inches='tight')
+        plt.close()
+        
+        return filename  # Devolver solo el nombre del archivo
+        
+    except Exception as e:
+        print(f"❌ ERROR")
+        return None
+
+def cleanup_old_plots(plot_dir='static/plots', max_files=10):
+    """Elimina archivos de gráficas antiguos para evitar acumulación"""
+    try:
+        if os.path.exists(plot_dir):
+            files = [os.path.join(plot_dir, f) for f in os.listdir(plot_dir) if f.endswith('.png')]
+            files.sort(key=os.path.getmtime)
+            
+            # Mantener solo los últimos max_files archivos
+            for file_to_delete in files[:-max_files]:
+                os.remove(file_to_delete)
+    except Exception as e:
+        print(f"⚠️ Error ")
+
+# --- Fin graficas knn ---
 
 @app.route('/linear-regression')
 def linear_regression_page():
@@ -317,6 +400,139 @@ def run_kmeans():
         flash(f"Error al ejecutar el modelo: {e}", "error")
 
     return redirect(url_for('kmeans_page'))
+
+# --- Rutas de Algoritmos (Páginas) Valdo---
+
+@app.route('/knn-classification')
+def knn_classification_page():
+    df, columns = get_session_data()
+    if df is None:
+        return redirect(url_for('index'))
+    results = session.pop('results', None)
+    return render_template('knn_classification.html', columns=columns, results=results)
+
+@app.route('/knn-regression')
+def knn_regression_page():
+    df, columns = get_session_data()
+    if df is None:
+        return redirect(url_for('index'))
+    results = session.pop('results', None)
+    return render_template('knn_regression.html', columns=columns, results=results)
+
+# --- Ejecución de KNN Classification ---
+@app.route('/run/knn-classification', methods=['POST'])
+def run_knn_classification():
+    
+    df, columns = get_session_data()
+    if df is None:
+        return redirect(url_for('index'))
+
+    features = request.form.getlist('features')
+    target = request.form.get('target')
+    k_neighbors = int(request.form.get('k_neighbors', 5))
+
+    if not features or not target:
+        flash('Debe seleccionar variables predictoras y una variable objetivo.', 'error')
+        return redirect(url_for('knn_classification_page'))
+
+    try:
+        X = df[features]
+        y = df[target]
+
+        # Escalar features (IMPORTANTE para KNN)
+        scaler = StandardScaler()
+        X_scaled = scaler.fit_transform(X)
+
+        X_train, X_test, y_train, y_test = train_test_split(
+            X_scaled, y, test_size=0.3, random_state=42, stratify=y
+        )
+
+        # RF-06: Ejecutar modelo KNN
+        from sklearn.neighbors import KNeighborsClassifier
+        model = KNeighborsClassifier(n_neighbors=k_neighbors)
+        model.fit(X_train, y_train)
+        y_pred = model.predict(X_test)
+
+        plot_filename = generate_plots(y_test, y_pred, 'classification')
+
+        # RF-07: Resultados
+        cm = confusion_matrix(y_test, y_pred)
+        cm_df = pd.DataFrame(cm,
+                           index=[f"Real: {c}" for c in model.classes_],
+                           columns=[f"Pred: {c}" for c in model.classes_])
+
+        results = {
+            'type': 'knn_classification',
+            'k': k_neighbors,
+            'accuracy': accuracy_score(y_test, y_pred),
+            'precision': precision_score(y_test, y_pred, average='weighted', zero_division=0),
+            'recall': recall_score(y_test, y_pred, average='weighted', zero_division=0),
+            'f1': f1_score(y_test, y_pred, average='weighted', zero_division=0),
+            'confusion_matrix_html': cm_df.to_html(classes='table-auto border border-gray-300', border=0),
+            'plot_filename': plot_filename
+        }
+        session['results'] = results
+
+    except Exception as e:
+        flash(f"Error al ejecutar KNN Clasificación: {e}", "error")
+
+    return redirect(url_for('knn_classification_page'))
+
+# --- Ejecución de KNN Regression ---
+@app.route('/run/knn-regression', methods=['POST'])
+def run_knn_regression():
+    df, columns = get_session_data()
+    if df is None:
+        return redirect(url_for('index'))
+
+    features = request.form.getlist('features')
+    target = request.form.get('target')
+    k_neighbors = int(request.form.get('k_neighbors', 5))
+
+    if not features or not target:
+        flash('Debe seleccionar variables predictoras y una variable objetivo.', 'error')
+        return redirect(url_for('knn_regression_page'))
+
+    try:
+        X = df[features]
+        y = df[target]
+
+        # Escalar features
+        scaler = StandardScaler()
+        X_scaled = scaler.fit_transform(X)
+
+        X_train, X_test, y_train, y_test = train_test_split(
+            X_scaled, y, test_size=0.3, random_state=42
+        )
+
+        # RF-06: Ejecutar modelo KNN Regression
+        from sklearn.neighbors import KNeighborsRegressor
+        from sklearn.metrics import mean_absolute_error
+
+        model = KNeighborsRegressor(n_neighbors=k_neighbors)
+        model.fit(X_train, y_train)
+        y_pred = model.predict(X_test)
+
+        plot_filename = generate_plots(y_test, y_pred, 'regression')
+
+        # RF-07: Resultados
+        results = {
+            'type': 'knn_regression',
+            'k': k_neighbors,
+            'r2': r2_score(y_test, y_pred),
+            'mse': mean_squared_error(y_test, y_pred),
+            'rmse': np.sqrt(mean_squared_error(y_test, y_pred)),
+            'mae': mean_absolute_error(y_test, y_pred),
+            'plot_filename': plot_filename
+        }
+        session['results'] = results
+
+        print(f"🔍 Results dict: {list(results.keys())}")
+
+    except Exception as e:
+        flash(f"Error al ejecutar KNN Regresión: {e}", "error")
+
+    return redirect(url_for('knn_regression_page'))
 
 # --- Iniciar la App ---
 
